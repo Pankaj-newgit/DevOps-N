@@ -1,3 +1,4 @@
+
 ## Key Outcomes
 
 - **Terraform** is confirmed as the primary **Infrastructure as Code (IaC)** tool for the course, with **Ansible** serving as the **Configuration Management** tool — both are distinct tools with non-overlapping primary use cases.
@@ -498,3 +499,241 @@ Terraform configuration automatically. It can create a difference
 between the real infrastructure and Terraform's recorded state.
 
 ------------------------------------------------------------------------
+
+
+
+# Part 2: 20 Scenario-Based Questions and Answers
+
+### 1. Scenario: Your team needs to create the same AWS infrastructure in development, QA, and production. What would you use?
+
+**Answer:** I would use Terraform so that the infrastructure can be
+defined once as code and reused. I could use workspaces as separate
+deployment contexts, as introduced in the session, and provide
+environment-specific values through variables. I would review each
+environment's plan before applying it.
+
+### 2. Scenario: An EC2 instance is already running, and you need to install Docker and Python on it every time a new server is created. Which tool would you choose?
+
+**Answer:** I would use Ansible for this configuration management task.
+Terraform can provision the EC2 instance, while Ansible can connect to
+the existing server and automate package installation and other repeated
+configuration activities.
+
+### 3. Scenario: Your manager asks you to create an IAM user in AWS through code instead of the console. How would you do it?
+
+**Answer:** I would configure the AWS provider and define an
+`aws_iam_user` resource in a `.tf` file. Then I would run
+`terraform init`, review the proposed change with `terraform plan`, and
+run `terraform apply` to create the user. I would verify that the user
+exists in the AWS account.
+
+### 4. Scenario: You ran Terraform, but you cannot find the EC2 instance in the AWS console. What would you check first?
+
+**Answer:** I would first check the AWS region configured in the
+Terraform provider. The session notes describe a region mismatch where
+Terraform created a resource in `us-east-1`, but the student was
+checking another region. I would also confirm that I am viewing the
+correct AWS account.
+
+### 5. Scenario: Two students try to create an S3 bucket with the same name. One of them receives a bucket-name conflict. Why?
+
+**Answer:** S3 bucket names are globally unique. If another AWS account
+already owns that name, the second student must choose a different
+bucket name. I would use a unique naming convention that includes an
+application, environment, or other unique suffix.
+
+### 6. Scenario: Terraform says the command is not recognized on a Windows machine. How would you troubleshoot it?
+
+**Answer:** I would check whether Terraform is installed and whether the
+folder containing the Terraform binary is included in the system's PATH
+environment variable. As a workaround mentioned in the session, I could
+copy the binary into the working project folder and run it there. I
+would then reopen the terminal and verify the installation.
+
+### 7. Scenario: You have written Terraform code but have not initialized the project. What should you do?
+
+**Answer:** I would run `terraform init` from the project directory.
+This initializes the working directory and downloads the required
+provider plugins. After initialization, I would run `terraform plan` to
+review the proposed changes.
+
+### 8. Scenario: Your Terraform plan shows that a resource will be destroyed and recreated, but you only wanted to make a small configuration change. What would you do?
+
+**Answer:** I would stop before applying the plan and investigate why
+Terraform proposes replacement. I would check the resource configuration
+and the plan output to understand which attribute is causing the
+replacement. For ongoing server configuration tasks, I would consider
+whether Ansible is the more suitable tool. I would not apply a
+destructive plan without understanding its impact.
+
+### 9. Scenario: Your team stores Terraform state on one engineer's laptop. That engineer leaves the company and the laptop is unavailable. What is the risk and what would you recommend?
+
+**Answer:** The team may lose access to the state file that records the
+infrastructure Terraform manages. This makes ongoing management
+difficult. I would recommend configuring a remote backend, such as S3,
+with appropriate access controls so the team can use shared state rather
+than depending on one person's machine.
+
+### 10. Scenario: A state file is accidentally uploaded to a public GitHub repository. What should you do?
+
+**Answer:** I would treat this as a security incident because Terraform
+state can contain sensitive information. I would restrict public access
+and remove the exposed file from the repository history where possible.
+I would review the state contents, rotate any exposed credentials or
+secrets, and move state storage to a secured remote backend. I would
+also ensure state files are excluded from future commits.
+
+### 11. Scenario: Two engineers run Terraform apply at nearly the same time against shared state. What mechanism helps protect the state?
+
+**Answer:** State locking helps prevent concurrent operations from
+modifying the same state simultaneously when supported by the configured
+backend. I would use a remote backend with locking support and make sure
+the team follows a controlled deployment process.
+
+### 12. Scenario: You need to create an EC2 instance, but your code only defines an AMI ID. What else might you need to configure?
+
+**Answer:** I would check the requirements for the EC2 instance and add
+the required configuration, such as the instance type, security group,
+and AMI ID. The session demonstrated an example using a T3 micro
+instance and highlighted that students should check current
+instance-type and free-tier eligibility rather than assuming T2 micro is
+suitable.
+
+### 13. Scenario: You created an EC2 instance using Terraform, and it takes longer than an IAM user creation. Is that necessarily a failure?
+
+**Answer:** No. The session demo showed IAM user creation taking about
+two seconds and EC2 creation taking about 22 seconds. An EC2 instance
+has a lifecycle that includes moving from pending to running, so it can
+take longer. I would check the Terraform output and the EC2 instance
+status before treating it as a failure.
+
+### 14. Scenario: Your `main.tf` file contains many hardcoded values and is becoming difficult to maintain. How would you improve it?
+
+**Answer:** I would move input values into a separate `variables.tf`
+file and keep `main.tf` focused on defining the resources. I would also
+separate provider configuration into `provider.tf` if that makes the
+project clearer. For repeated resource patterns, I would consider
+creating modules.
+
+### 15. Scenario: Your organization wants to use the same infrastructure design for several applications, but with different names and sizes. How can Terraform help?
+
+**Answer:** I would create reusable Terraform modules and expose the
+values that change as input variables. Each application could call the
+same module with different values. This reduces duplication and helps
+keep infrastructure definitions consistent.
+
+### 16. Scenario: You created an AWS resource without tags. Later, your team asks you to add environment and application tags. What would you do?
+
+**Answer:** I would update the Terraform resource configuration to
+include the required tags and run `terraform plan` to review the change.
+If the provider and resource support an in-place tag update, I would
+apply it. The session notes specifically describe adding tags to
+existing resources through Terraform without necessarily recreating
+them.
+
+### 17. Scenario: Your project is intended for AWS, Azure, and Google Cloud. A team member suggests writing separate automation tools for each cloud. What would you recommend based on the session?
+
+**Answer:** I would recommend evaluating Terraform because it supports
+providers for AWS, Azure, Google Cloud, and other platforms. It provides
+a common IaC workflow across cloud providers. Each cloud still needs its
+own provider and resource configuration.
+
+### 18. Scenario: You need to remove only one Terraform-managed resource, but the state contains several resources. How would you avoid deleting everything?
+
+**Answer:** I would identify the exact Terraform resource address and
+use a targeted destroy operation after reviewing the impact. I would not
+run an unrestricted `terraform destroy`, because that can remove all
+resources managed by the current state. I would also coordinate with the
+team before making the change.
+
+### 19. Scenario: A junior engineer joins your team, and the senior engineer who built the infrastructure is no longer available. How does IaC help?
+
+**Answer:** If the infrastructure is maintained as code in a shared
+repository, the junior engineer can review the configuration and follow
+the Terraform workflow: initialize the project, review the plan, and
+apply approved changes. This reduces dependence on undocumented manual
+steps and helps preserve infrastructure knowledge.
+
+### 20. Scenario: Your team has completed a Terraform project and wants to demonstrate it in a portfolio or job interview. What practical evidence should you prepare?
+
+**Answer:** I would prepare a Git repository containing clearly
+organized Terraform files, such as `main.tf`, `provider.tf`, and
+`variables.tf`, along with a README explaining the resources and
+deployment steps. I would demonstrate `terraform init`,
+`terraform plan`, and `terraform apply`, show the resources created in
+AWS, explain state management, and include a safe cleanup process. The
+session assignment also asked students to create two AWS resources and
+submit a pull request for review.
+
+------------------------------------------------------------------------
+
+# Quick Revision: Important Commands
+
+  -----------------------------------------------------------------------
+  Command                             Purpose
+  ----------------------------------- -----------------------------------
+  `terraform init`                    Initialize the working directory
+                                      and download required providers
+
+  `terraform plan`                    Preview infrastructure changes
+
+  `terraform apply`                   Apply the proposed infrastructure
+                                      changes
+
+  `terraform destroy`                 Destroy resources managed by the
+                                      current state
+
+  `aws configure`                     Configure AWS CLI credentials and
+                                      default settings
+
+  `git clone <repository-url>`        Clone the project repository
+  -----------------------------------------------------------------------
+
+# Quick Revision: Key Concepts
+
+  -----------------------------------------------------------------------
+  Concept                             Remember
+  ----------------------------------- -----------------------------------
+  Terraform                           Primarily used for infrastructure
+                                      provisioning (IaC)
+
+  Ansible                             Primarily used for configuration
+                                      management and repeated server
+                                      tasks
+
+  HCL                                 Terraform configuration language
+
+  `.tf`                               Terraform configuration file
+                                      extension
+
+  Provider                            Plugin used to interact with a
+                                      platform such as AWS, Azure, or GCP
+
+  State file                          Records Terraform-managed
+                                      infrastructure state; protect it
+
+  Remote backend                      Shared remote location for
+                                      Terraform state, such as S3
+
+  State locking                       Helps prevent concurrent state
+                                      modifications
+
+  Workspace                           Separate deployment context using
+                                      the same codebase
+
+  Variables                           Keep configurable values separate
+                                      from resource definitions
+
+  Modules                             Reusable Terraform configuration
+
+  Tags                                Help identify and organize cloud
+                                      resources
+  -----------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+**Practice recommendation:** Try answering each question aloud first,
+then compare your answer with the sample. For scenario questions,
+explain the problem, the tool or command you would choose, why you chose
+it, and how you would verify the result.
+
